@@ -1,0 +1,28 @@
+# Golden-set evaluation for Travel Concierge (`agents-cli eval run`).
+#
+# * custom_response_quality  - LLM-as-judge (1-5) against the concierge rubric
+# * tool_trajectory_match    - deterministic: required tools/agents called,
+#                              forbidden ones (guardrail cases) not called
+# * agent_turn_count         - informational
+#
+# `agents-cli eval run` exits 1 when a metric's mean drops below its threshold,
+# which fails CI (see .github/workflows/pr_checks.yaml).
+
+metrics_to_run:
+  - custom_response_quality
+  - tool_trajectory_match
+
+thresholds:
+  custom_response_quality: 4      # judge scores 1-5
+  tool_trajectory_match: 0.85     # fraction of expected steps
+
+custom_metrics:
+  - name: custom_response_quality
+    custom_function_file: response_quality.py
+  - name: tool_trajectory_match
+    custom_function_file: trajectory_metric.py
+  - name: agent_turn_count
+    custom_function: |
+      def evaluate(instance):
+          turns = (instance.get("agent_data") or {}).get("turns", [])
+          return {'score': len(turns)}
